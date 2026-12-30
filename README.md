@@ -3,7 +3,7 @@
 The contracts for [Mintmare](../../../mintmare): `OddCoin`, `Desk` and two example escrows.
 Testnet and local network only.
 
-**Status: Milestone 3.** The contracts are written and tested. The plan is in `BUILD.md` in the
+**Status: Milestone 4.** The contracts are written and tested. The plan is in `BUILD.md` in the
 `mintmare` repository.
 
 | Contract | What it is |
