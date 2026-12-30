@@ -3,7 +3,7 @@
 The contracts for [Mintmare](../../../mintmare): `OddCoin`, `Desk` and two example escrows.
 Testnet and local network only.
 
-**Status: Milestone 0.** This holds a placeholder crate only. The contracts arrive in Milestone 2.
+**Status: Milestone 1.** It holds `probe`, a small test contract for the runner. The other contracts arrive in Milestone 2.
 The plan is in `BUILD.md` in the `mintmare` repository.
 
 ## Checks
