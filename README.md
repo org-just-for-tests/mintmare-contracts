@@ -13,6 +13,7 @@ Testnet and local network only.
 | `example-careless` | An escrow that is **deliberately broken. Do not copy it** |
 | `example-careful` | The same escrow done properly, with one gap left on purpose |
 | `probe` | A small test contract for the runner: it can also hold tokens and pay them out |
+| `shapes` | A test contract with one of each argument type, for the runner |
 
 `escrow-tests` runs both escrows against every bad behaviour.
 
