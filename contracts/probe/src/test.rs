@@ -34,3 +34,19 @@ fn pass_on_moves_tokens_and_fails_when_the_sender_is_frozen() {
         .is_err());
     assert_eq!(token.balance(&from), 90);
 }
+
+#[test]
+fn give_pays_out_of_what_the_probe_holds() {
+    let e = Env::default();
+    e.mock_all_auths();
+    let token = e
+        .register_stellar_asset_contract_v2(Address::generate(&e))
+        .address();
+    let probe = ProbeClient::new(&e, &e.register(Probe, ()));
+    let to = Address::generate(&e);
+    StellarAssetClient::new(&e, &token).mint(&probe.address, &100);
+
+    probe.give(&token, &to, &40);
+    let balance = |who: &Address| TokenClient::new(&e, &token).balance(who);
+    assert_eq!((balance(&probe.address), balance(&to)), (60, 40));
+}

@@ -1,4 +1,5 @@
-//! A test contract for the runner's own `call`: each way a call can end.
+//! A test contract for the runner: each way a `call` can end, and a plain holder of tokens for the
+//! asset self-test. Anyone can empty it.
 //! It is not one of the examples and nobody should copy it.
 #![no_std]
 use soroban_sdk::{contract, contracterror, contractimpl, token::TokenClient, Address, Env};
@@ -37,6 +38,11 @@ impl Probe {
         from.require_auth();
         TokenClient::new(&e, &token).transfer(&from, &to, &amount);
         Ok(amount)
+    }
+
+    /// Pays out of what the probe itself holds.
+    pub fn give(e: Env, token: Address, to: Address, amount: i128) {
+        TokenClient::new(&e, &token).transfer(&e.current_contract_address(), &to, &amount);
     }
 }
 
