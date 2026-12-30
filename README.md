@@ -3,13 +3,13 @@
 The contracts for [Mintmare](../../../mintmare): `OddCoin`, `Desk` and two example escrows.
 Testnet and local network only.
 
-**Status: Milestone 4.** The contracts are written and tested. The plan is in `BUILD.md` in the
+**Status: Milestone 7.** The contracts are written and tested. The plan is in `BUILD.md` in the
 `mintmare` repository.
 
 | Contract | What it is |
 |---|---|
 | `oddcoin` | A token that misbehaves on request: takes a fee, moves nothing, or crashes |
-| `desk` | Holds the admin role of test assets so anyone can mint, freeze and claw back. Testnet only |
+| `desk` | Holds the admin role of test assets so anyone can mint, freeze and claw back, and switch `TRAP` on and off. Testnet only |
 | `example-careless` | An escrow that is **deliberately broken. Do not copy it** |
 | `example-careful` | The same escrow done properly, with one gap left on purpose |
 | `probe` | A small test contract for the runner: it can also hold tokens and pay them out |
