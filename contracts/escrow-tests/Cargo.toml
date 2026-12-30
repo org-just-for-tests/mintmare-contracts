@@ -1,0 +1,16 @@
+[package]
+name = "escrow-tests"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Tests only: it has no contract of its own and no WASM.
+[lib]
+doctest = false
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+oddcoin = { path = "../oddcoin" }
+example-careless = { path = "../example-careless" }
+example-careful = { path = "../example-careful" }
