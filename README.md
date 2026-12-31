@@ -3,8 +3,7 @@
 The contracts for [Mintmare](../../../mintmare): `OddCoin`, `Desk` and two example escrows.
 Testnet and local network only.
 
-**Status: Milestone 7.** The contracts are written and tested. The plan is in `BUILD.md` in the
-`mintmare` repository.
+**Version 0.1.0.** The plan is in `BUILD.md` in the `mintmare` repository.
 
 | Contract | What it is |
 |---|---|
@@ -16,6 +15,19 @@ Testnet and local network only.
 | `shapes` | A test contract with one of each argument type, for the runner |
 
 `escrow-tests` runs both escrows against every bad behaviour.
+
+## A short example
+
+See what each bad token does to a broken escrow and to a careful one, in the simulated ledger:
+
+```sh
+git clone https://github.com/org-just-for-tests/mintmare-contracts
+cd mintmare-contracts
+cargo test -p escrow-tests
+```
+
+Nine tests pass. The expected results for both escrows are in
+[table.rs](contracts/escrow-tests/src/table.rs). The first run compiles the Soroban SDK, which takes a few minutes.
 
 ## Checks
 
