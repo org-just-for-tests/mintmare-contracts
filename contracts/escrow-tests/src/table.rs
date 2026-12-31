@@ -287,3 +287,105 @@ fn no_decimals_and_eighteen() {
         }
     }
 }
+
+#[test]
+fn token_starts_lying_after_the_deposit() {
+    let e = env();
+    let token = odd(&e, 7, Behaviour::Normal);
+    let (payer, good, bad) = (
+        Address::generate(&e),
+        Address::generate(&e),
+        Address::generate(&e),
+    );
+    token.mint(&payer, &2000);
+    let payees = vec![&e, good.clone(), bad.clone()];
+    let first = careless(&e);
+    first.deposit(&token.address, &payer, &1000);
+    let second = careful(&e);
+    second.deposit(&token.address, &payer, &1000);
+    token.set_behaviour(&Behaviour::Noop);
+
+    first.payout(&payees);
+    assert_eq!((first.held(), token.balance(&first.address)), (0, 1000));
+    assert_eq!(second.payout(&payees), 2);
+    assert_eq!(second.try_claim(&good), Err(Ok(Careful::StillBlocked)));
+
+    token.set_behaviour(&Behaviour::Normal);
+    first.payout(&payees);
+    assert_eq!((token.balance(&good), token.balance(&bad)), (0, 0));
+    assert_eq!(second.claim(&good), 500);
+    assert_eq!(second.claim(&bad), 500);
+    assert_eq!((token.balance(&good), token.balance(&bad)), (500, 500));
+}
+
+#[test]
+fn a_refund_from_a_lying_token_is_kept_for_later() {
+    let e = env();
+    let token = odd(&e, 7, Behaviour::Normal);
+    let payer = Address::generate(&e);
+    token.mint(&payer, &1000);
+    let escrow = careful(&e);
+    escrow.deposit(&token.address, &payer, &1000);
+    token.set_behaviour(&Behaviour::Noop);
+
+    assert_eq!(escrow.refund(), 1);
+    assert_eq!(escrow.try_claim(&payer), Err(Ok(Careful::StillBlocked)));
+    token.set_behaviour(&Behaviour::Normal);
+    assert_eq!(escrow.claim(&payer), 1000);
+    assert_eq!(token.balance(&payer), 1000);
+}
+
+#[test]
+fn balance_grows_after_the_deposit() {
+    let e = env();
+    let token = odd(&e, 7, Behaviour::Normal);
+    let payer = Address::generate(&e);
+    token.mint(&payer, &2000);
+
+    for careful_one in [false, true] {
+        let (good, bad) = (Address::generate(&e), Address::generate(&e));
+        let payees = vec![&e, good.clone(), bad.clone()];
+        let escrow_address = if careful_one {
+            let escrow = careful(&e);
+            escrow.deposit(&token.address, &payer, &1000);
+            token.mint(&escrow.address, &100);
+            assert_eq!(escrow.payout(&payees), 0);
+            escrow.address
+        } else {
+            let escrow = careless(&e);
+            escrow.deposit(&token.address, &payer, &1000);
+            token.mint(&escrow.address, &100);
+            escrow.payout(&payees);
+            escrow.address
+        };
+        assert_eq!((token.balance(&good), token.balance(&bad)), (500, 500));
+        assert_eq!(token.balance(&escrow_address), 100);
+    }
+}
+
+#[test]
+fn a_deposit_of_ten_to_the_thirty_five() {
+    let e = env();
+    let token = odd(&e, 18, Behaviour::Normal);
+    let amount = 10_i128.pow(35);
+    let (payer, good, bad) = (
+        Address::generate(&e),
+        Address::generate(&e),
+        Address::generate(&e),
+    );
+    token.mint(&payer, &(2 * amount));
+    let payees = vec![&e, good.clone(), bad.clone()];
+
+    let first = careless(&e);
+    first.deposit(&token.address, &payer, &amount);
+    assert!(first.try_payout(&payees).is_err());
+    assert_eq!(token.balance(&first.address), amount);
+
+    let second = careful(&e);
+    second.deposit(&token.address, &payer, &amount);
+    assert_eq!(second.payout(&payees), 0);
+    assert_eq!(
+        (token.balance(&good), token.balance(&bad)),
+        (amount / 2, amount / 2)
+    );
+}

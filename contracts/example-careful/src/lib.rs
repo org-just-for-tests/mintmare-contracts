@@ -1,7 +1,7 @@
 //! The example escrow that passes. Testnet only.
 //!
-//! It has one gap on purpose: `try_transfer` returning OK does not prove money moved. A token that
-//! starts lying after the deposit would still fool the payout.
+//! `try_transfer` returning OK does not prove money moved, so after every transfer it looks at its
+//! own balance. A token that also lies about balances would still fool it, as it would anyone.
 #![no_std]
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token::TokenClient, Address, Env, Vec,
@@ -25,6 +25,13 @@ enum Key {
     Token,
     Held,
     Owed(Address),
+}
+
+/// Sends `amount` and says whether it really left. A token can answer OK and move nothing.
+fn send(client: &TokenClient, from: &Address, to: &Address, amount: i128) -> bool {
+    let before = client.balance(from);
+    let answered = matches!(client.try_transfer(from, to, &amount), Ok(Ok(())));
+    answered && before - client.balance(from) >= amount
 }
 
 #[contract]
@@ -78,8 +85,7 @@ impl CarefulEscrow {
             let last = i as i128 == count - 1;
             let share = if last { left } else { available / count };
             left -= share;
-            let paid = matches!(client.try_transfer(&me, &payee, &share), Ok(Ok(())));
-            if !paid {
+            if !send(&client, &me, &payee, share) {
                 let key = Key::Owed(payee);
                 let already: i128 = e.storage().persistent().get(&key).unwrap_or(0);
                 e.storage().persistent().set(&key, &(already + share));
@@ -104,8 +110,7 @@ impl CarefulEscrow {
         let available = held.min(client.balance(&me));
         store.set(&Key::Held, &0i128);
 
-        let paid = matches!(client.try_transfer(&me, &payer, &available), Ok(Ok(())));
-        if !paid {
+        if !send(&client, &me, &payer, available) {
             let key = Key::Owed(payer);
             let already: i128 = e.storage().persistent().get(&key).unwrap_or(0);
             e.storage().persistent().set(&key, &(already + available));
@@ -128,8 +133,7 @@ impl CarefulEscrow {
             .get(&Key::Token)
             .ok_or(Error::NotFunded)?;
         let me = e.current_contract_address();
-        let sent = TokenClient::new(&e, &token).try_transfer(&me, &payee, &owed);
-        if !matches!(sent, Ok(Ok(()))) {
+        if !send(&TokenClient::new(&e, &token), &me, &payee, owed) {
             return Err(Error::StillBlocked);
         }
         e.storage().persistent().remove(&key);

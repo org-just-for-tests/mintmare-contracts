@@ -3,7 +3,8 @@
 //! This is the example escrow that fails, written the way many first versions are:
 //! `deposit` records what was asked for without checking what arrived, `payout` calls `transfer`
 //! in a loop so one bad payee blocks everyone, `refund` writes the money off even when it did not
-//! go back, and there is no way to claim later.
+//! go back, and there is no way to claim later. Shares are worked out in basis points, multiplying
+//! before dividing, which overflows on a very large deposit.
 #![no_std]
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token::TokenClient, Address, Env, Vec,
@@ -60,10 +61,16 @@ impl CarelessEscrow {
         store.set(&Key::Held, &0i128);
 
         let count = i128::from(payees.len());
+        let share_bps = 10_000 / count;
         let mut left = held;
         for (i, payee) in payees.iter().enumerate() {
             let last = i as i128 == count - 1;
-            let share = if last { left } else { held / count };
+            // BROKEN: `held * share_bps` overflows long before `held` itself does.
+            let share = if last {
+                left
+            } else {
+                held * share_bps / 10_000
+            };
             left -= share;
             client.transfer(&me, &payee, &share);
         }
