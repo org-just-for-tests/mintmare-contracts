@@ -2,7 +2,8 @@
 //!
 //! This is the example escrow that fails, written the way many first versions are:
 //! `deposit` records what was asked for without checking what arrived, `payout` calls `transfer`
-//! in a loop so one bad payee blocks everyone, and there is no way to claim later.
+//! in a loop so one bad payee blocks everyone, `refund` writes the money off even when it did not
+//! go back, and there is no way to claim later.
 #![no_std]
 use soroban_sdk::{
     contract, contracterror, contractimpl, contracttype, token::TokenClient, Address, Env, Vec,
@@ -67,6 +68,19 @@ impl CarelessEscrow {
             client.transfer(&me, &payee, &share);
         }
         Ok(0)
+    }
+
+    /// BROKEN: writes the money off without looking at whether it went back.
+    pub fn refund(e: Env) -> Result<(), Error> {
+        let store = e.storage().instance();
+        let payer: Address = store.get(&Key::Payer).ok_or(Error::NotFunded)?;
+        payer.require_auth();
+        let token: Address = store.get(&Key::Token).ok_or(Error::NotFunded)?;
+        let held: i128 = store.get(&Key::Held).ok_or(Error::NotFunded)?;
+        store.set(&Key::Held, &0i128);
+        let me = e.current_contract_address();
+        let _ = TokenClient::new(&e, &token).try_transfer(&me, &payer, &held);
+        Ok(())
     }
 
     pub fn held(e: Env) -> i128 {

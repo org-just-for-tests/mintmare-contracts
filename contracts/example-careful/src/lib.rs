@@ -89,6 +89,31 @@ impl CarefulEscrow {
         Ok(deferred)
     }
 
+    /// Gives the payer back what is held. A payer who cannot be paid now can `claim` it later.
+    /// Returns how many refunds were saved for later: 0 or 1.
+    pub fn refund(e: Env) -> Result<u32, Error> {
+        let store = e.storage().instance();
+        let payer: Address = store.get(&Key::Payer).ok_or(Error::NotFunded)?;
+        payer.require_auth();
+        let token: Address = store.get(&Key::Token).ok_or(Error::NotFunded)?;
+        let held: i128 = store.get(&Key::Held).ok_or(Error::NotFunded)?;
+        let client = TokenClient::new(&e, &token);
+        let me = e.current_contract_address();
+
+        // the issuer may have clawed some back
+        let available = held.min(client.balance(&me));
+        store.set(&Key::Held, &0i128);
+
+        let paid = matches!(client.try_transfer(&me, &payer, &available), Ok(Ok(())));
+        if !paid {
+            let key = Key::Owed(payer);
+            let already: i128 = e.storage().persistent().get(&key).unwrap_or(0);
+            e.storage().persistent().set(&key, &(already + available));
+            return Ok(1);
+        }
+        Ok(0)
+    }
+
     pub fn claim(e: Env, payee: Address) -> Result<i128, Error> {
         payee.require_auth();
         let key = Key::Owed(payee.clone());
