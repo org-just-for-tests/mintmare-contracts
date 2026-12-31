@@ -26,7 +26,7 @@ cd mintmare-contracts
 cargo test -p escrow-tests
 ```
 
-Nine tests pass. The expected results for both escrows are in
+Thirteen tests pass. The expected results for both escrows are in
 [table.rs](contracts/escrow-tests/src/table.rs). The first run compiles the Soroban SDK, which takes a few minutes.
 
 ## Checks
